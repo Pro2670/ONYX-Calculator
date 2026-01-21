@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Onyx Pro Scientific Calculator</title>
+    <style>
+        /* --- 1. CSS Variables & Themes --- */
+        :root {
+            /* Default Theme: Onyx (Dark) */
+            --bg-color: #121212;
+            --calc-bg: #1e1e1e;
+            --display-bg: #000000;
+            --display-text: #ffffff;
+            --history-text: #777777;
+            --btn-bg: #2d2d2d;
+            --btn-hover: #3d3d3d;
+            --text-color: #ffffff;
+            --accent-color: #00d2ff;     /* Equals button */
+            --accent-text: #000000;
+            --op-bg: #3a3a3a;            /* Operators */
+            --op-text: #00d2ff;
+            --ac-color: #ff5f5f;
+            --sci-bg: #252525;
+            --sci-text: #a5a5a5;
+            --active-toggle: #00d2ff;    /* Active state for 2nd/Rad */
+            --active-toggle-text: #000;
+            --shadow: 0 15px 35px rgba(0,0,0,0.6);
+        }
+
+        /* Theme: Quartz (Light) */
+        body.theme-quartz {
+            --bg-color: #eef2f5;
+            --calc-bg: #ffffff;
+            --display-bg: #f3f4f6;
+            --display-text: #2d3748;
+            --history-text: #a0aec0;
+            --btn-bg: #edf2f7;
+            --btn-hover: #e2e8f0;
+            --text-color: #2d3748;
+            --accent-color: #3182ce;
+            --accent-text: #ffffff;
+            --op-bg: #e6fffa;
+            --op-text: #3182ce;
+            --ac-color: #e53e3e;
+            --sci-bg: #f7fafc;
+            --sci-text: #718096;
+            --active-toggle: #3182ce;
+            --active-toggle-text: #fff;
+            --shadow: 0 15px 35px rgba(100,100,111,0.2);
+        }
+
+        /* Theme: Cyberpunk (Neon) */
+        body.theme-cyberpunk {
+            --bg-color: #0b0014;
+            --calc-bg: #1a0b2e;
+            --display-bg: #0f0518;
+            --display-text: #ff00ff;
+            --history-text: #bd00ff;
+            --btn-bg: #2d1b4e;
+            --btn-hover: #432c7a;
+            --text-color: #00fff2;
+            --accent-color: #00fff2;
+            --accent-text: #0b0014;
+            --op-bg: #2d1b4e;
+            --op-text: #ff00ff;
+            --ac-color: #ff0055;
+            --sci-bg: #160a23;
+            --sci-text: #bd00ff;
+            --active-toggle: #ff00ff;
+            --active-toggle-text: #fff;
+            --shadow: 0 0 30px rgba(189, 0, 255, 0.2);
+        }
+
+        /* Theme: Forest (Nature) */
+        body.theme-forest {
+            --bg-color: #1a2f23;
+            --calc-bg: #243b2f;
+            --display-bg: #15221b;
+            --display-text: #e2e8f0;
+            --history-text: #81e6d9;
+            --btn-bg: #2f4f3e;
+            --btn-hover: #3d634f;
+            --text-color: #e2e8f0;
+            --accent-color: #48bb78;
+            --accent-text: #0f2218;
+            --op-bg: #2f4f3e;
+            --op-text: #48bb78;
+            --ac-color: #f56565;
+            --sci-bg: #1c3329;
+            --sci-text: #9ae6b4;
+            --active-toggle: #48bb78;
+            --active-toggle-text: #0f2218;
+            --shadow: 0 15px 35px rgba(0,0,0,0.5);
+        }
+
+        /* --- 2. Base Styles --- */
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: var(--bg-color);
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            color: var(--text-color);
+            transition: background-color 0.3s ease;
+        }
+
+        .calculator {
+            position: relative;
+            width: 380px; /* Widened slightly for 5 columns */
+            background: var(--calc-bg);
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            padding: 20px;
+            padding-top: 50px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            transition: background-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        /* --- 3. Settings Button & Menu --- */
+        .settings-btn {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            background: transparent;
+            border: none;
+            color: var(--sci-text);
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 5px;
+            z-index: 10;
+            transition: transform 0.3s ease, color 0.3s;
+        }
+        .settings-btn:hover { transform: rotate(90deg); color: var(--accent-color); }
+
+        .settings-menu {
+            position: absolute;
+            top: 50px;
+            right: 20px;
+            background: var(--btn-bg);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 10px;
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            z-index: 20;
+            backdrop-filter: blur(10px);
+            width: 120px;
+        }
+        .settings-menu.active { display: flex; animation: fadeIn 0.2s ease-out; }
+        .theme-option {
+            background: transparent;
+            border: none;
+            color: var(--text-color);
+            text-align: left;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .theme-option:hover { background: var(--btn-hover); }
+        .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+        /* --- 4. Calculator UI --- */
+        .display-container {
+            background: var(--display-bg);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: right;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            height: 85px;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.05);
+            transition: background-color 0.3s ease;
+        }
+        #history {
+            color: var(--history-text);
+            font-size: 0.9rem;
+            min-height: 1.2em;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+        #display {
+            font-size: 2.4rem;
+            font-weight: 300;
+            color: var(--display-text);
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+        #display::-webkit-scrollbar { display: none; }
+
+        /* --- 5. Button Grid (5 Columns) --- */
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr); /* 5 Columns now */
+            gap: 10px;
+        }
+
+        button.calc-btn {
+            background: var(--btn-bg);
+            border: none;
+            border-radius: 12px;
+            height: 50px; /* Slightly shorter to fit more rows */
+            font-size: 1.05rem;
+            color: var(--text-color);
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+            user-select: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        button.calc-btn:active { transform: scale(0.95); }
+        button.calc-btn:hover { background: var(--btn-hover); filter: brightness(1.1); }
+
+        /* Specific Button Styles */
+        .btn-op {
+            background: var(--op-bg) !important;
+            color: var(--op-text) !important;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+        .btn-eq {
+            background: var(--accent-color) !important;
+            color: var(--accent-text) !important;
+            font-weight: bold;
+        }
+        .btn-ac { color: var(--ac-color) !important; font-weight: bold; }
+        .btn-sci {
+            font-size: 0.85rem;
+            background: var(--sci-bg) !important;
+            color: var(--sci-text) !important;
+        }
+        
+        /* Toggle Buttons Active State */
+        .btn-toggle.active {
+            background: var(--active-toggle) !important;
+            color: var(--active-toggle-text) !important;
+            font-weight: bold;
+        }
+
+        /* Superscript styling for inverse trig */
+        sup { font-size: 0.6em; vertical-align: super; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 420px) {
+            .calculator {
+                width: 100%;
+                height: 100vh;
+                border-radius: 0;
+                justify-content: flex-end;
+                padding-bottom: 30px;
+                padding-top: 60px;
+            }
+            button.calc-btn { height: 55px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="calculator">
+    <button class="settings-btn" onclick="toggleSettings()" title="Change Theme">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+    </button>
+    
+    <div class="settings-menu" id="settingsMenu">
+        <button class="theme-option" onclick="setTheme('onyx')"><span class="dot" style="background:#333; border:1px solid #fff;"></span> Onyx</button>
+        <button class="theme-option" onclick="setTheme('quartz')"><span class="dot" style="background:#fff;"></span> Quartz</button>
+        <button class="theme-option" onclick="setTheme('cyberpunk')"><span class="dot" style="background:#00fff2;"></span> Cyber</button>
+        <button class="theme-option" onclick="setTheme('forest')"><span class="dot" style="background:#48bb78;"></span> Forest</button>
+    </div>
+
+    <div class="display-container">
+        <div id="history"></div>
+        <div id="display">0</div>
+    </div>
+
+    <div class="buttons">
+        <button class="calc-btn btn-sci btn-toggle" id="btn-2nd" onclick="toggle2nd()">2nd</button>
+        <button class="calc-btn btn-sci btn-toggle" id="btn-deg" onclick="toggleDeg()">deg</button>
+        <button class="calc-btn btn-sci" id="btn-sin" onclick="trigFunction('sin')">sin</button>
+        <button class="calc-btn btn-sci" id="btn-cos" onclick="trigFunction('cos')">cos</button>
+        <button class="calc-btn btn-sci" id="btn-tan" onclick="trigFunction('tan')">tan</button>
+
+        <button class="calc-btn btn-sci" onclick="appendOperator('^')">xʸ</button>
+        <button class="calc-btn btn-sci" onclick="appendFunction('log')">log</button>
+        <button class="calc-btn btn-sci" onclick="appendFunction('ln')">ln</button>
+        <button class="calc-btn btn-sci" onclick="appendSymbol('(')">(</button>
+        <button class="calc-btn btn-sci" onclick="appendSymbol(')')">)</button>
+
+        <button class="calc-btn btn-sci" onclick="appendFunction('sqrt')">√</button>
+        <button class="calc-btn btn-ac" onclick="clearDisplay()">AC</button>
+        <button class="calc-btn btn-sci" onclick="backspace()">⌫</button>
+        <button class="calc-btn btn-sci" onclick="appendSymbol('%')">%</button>
+        <button class="calc-btn btn-op" onclick="appendOperator('÷')">÷</button>
+
+        <button class="calc-btn btn-sci" onclick="appendSymbol('!')">x!</button>
+        <button class="calc-btn" onclick="appendNumber('7')">7</button>
+        <button class="calc-btn" onclick="appendNumber('8')">8</button>
+        <button class="calc-btn" onclick="appendNumber('9')">9</button>
+        <button class="calc-btn btn-op" onclick="appendOperator('×')">×</button>
+
+        <button class="calc-btn btn-sci" onclick="appendOperator('inv')">1/x</button>
+        <button class="calc-btn" onclick="appendNumber('4')">4</button>
+        <button class="calc-btn" onclick="appendNumber('5')">5</button>
+        <button class="calc-btn" onclick="appendNumber('6')">6</button>
+        <button class="calc-btn btn-op" onclick="appendOperator('-')">-</button>
+
+        <button class="calc-btn btn-sci" onclick="appendConstant('pi')">π</button>
+        <button class="calc-btn" onclick="appendNumber('1')">1</button>
+        <button class="calc-btn" onclick="appendNumber('2')">2</button>
+        <button class="calc-btn" onclick="appendNumber('3')">3</button>
+        <button class="calc-btn btn-op" onclick="appendOperator('+')">+</button>
+
+        <button class="calc-btn btn-sci" onclick="appendConstant('e')">e</button>
+        <button class="calc-btn btn-sci" onclick="appendNumber('00')">00</button>
+        <button class="calc-btn" onclick="appendNumber('0')">0</button>
+        <button class="calc-btn" onclick="appendNumber('.')">.</button>
+        <button class="calc-btn btn-eq" onclick="calculate()">=</button>
+    </div>
+</div>
+
+<script>
+    const display = document.getElementById('display');
+    const history = document.getElementById('history');
+    const settingsMenu = document.getElementById('settingsMenu');
+    
+    let currentInput = '0';
+    let isResult = false;
+    let is2nd = false;   // Toggle for Inverse Trig
+    let isDeg = false;   // Toggle for Degrees
+
+    // --- Theme Logic ---
+    function toggleSettings() { settingsMenu.classList.toggle('active'); }
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.settings-btn') && !e.target.closest('.settings-menu')) {
+            settingsMenu.classList.remove('active');
+        }
+    });
+    function setTheme(themeName) {
+        document.body.classList.remove('theme-quartz', 'theme-cyberpunk', 'theme-forest');
+        if (themeName !== 'onyx') document.body.classList.add(`theme-${themeName}`);
+        localStorage.setItem('calculator-theme', themeName);
+        settingsMenu.classList.remove('active');
+    }
+    const savedTheme = localStorage.getItem('calculator-theme');
+    if (savedTheme) setTheme(savedTheme);
+
+    // --- Input Handling & Toggles ---
+    
+    // Toggle 2nd Function (sin -> sin-1)
+    function toggle2nd() {
+        is2nd = !is2nd;
+        document.getElementById('btn-2nd').classList.toggle('active');
+        
+        // Update Button Text
+        document.getElementById('btn-sin').innerHTML = is2nd ? 'sin<sup>-1</sup>' : 'sin';
+        document.getElementById('btn-cos').innerHTML = is2nd ? 'cos<sup>-1</sup>' : 'cos';
+        document.getElementById('btn-tan').innerHTML = is2nd ? 'tan<sup>-1</sup>' : 'tan';
+    }
+
+    // Toggle Degrees / Radians
+    function toggleDeg() {
+        isDeg = !isDeg;
+        document.getElementById('btn-deg').classList.toggle('active');
+        document.getElementById('btn-deg').innerText = isDeg ? 'deg' : 'rad';
+    }
+
+    // Keyboard Support
+    document.addEventListener('keydown', (event) => {
+        const key = event.key;
+        if (!isNaN(key)) appendNumber(key);
+        if (key === '.') appendNumber('.');
+        if (key === '+') appendOperator('+');
+        if (key === '-') appendOperator('-');
+        // Map * and / to the visual symbols immediately
+        if (key === '*') appendOperator('×');
+        if (key === '/') appendOperator('÷');
+        if (key === '^') appendOperator('^');
+        if (key === '(' || key === ')') appendSymbol(key);
+        if (key === '%') appendSymbol('%');
+        if (key === '!') appendSymbol('!');
+        if (key === 'Enter' || key === '=') { event.preventDefault(); calculate(); }
+        if (key === 'Backspace') backspace();
+        if (key === 'Escape') clearDisplay();
+    });
+
+    function updateDisplay() {
+        display.innerText = currentInput;
+        display.scrollLeft = display.scrollWidth; 
+    }
+
+    // Basic Appenders
+    function appendNumber(number) {
+        if (isResult) { currentInput = number; isResult = false; }
+        else {
+            if (currentInput === '0' && number !== '.') currentInput = number;
+            else currentInput += number;
+        }
+        updateDisplay();
+    }
+
+    function appendSymbol(sym) {
+        isResult = false;
+        if (currentInput === '0' && sym !== '(') currentInput = '';
+        currentInput += sym;
+        updateDisplay();
+    }
+
+    function appendOperator(op) {
+        isResult = false;
+        // Special logic for 1/x
+        if (op === 'inv') {
+            currentInput += '^(-1)';
+            updateDisplay();
+            return;
+        }
+
+        const lastChar = currentInput.slice(-1);
+        if ('+-×÷^'.includes(lastChar)) {
+            currentInput = currentInput.slice(0, -1) + op;
+        } else {
+            currentInput += op;
+        }
+        updateDisplay();
+    }
+
+    // Handle Trig buttons based on 2nd state
+    function trigFunction(type) {
+        isResult = false;
+        if (currentInput === '0') currentInput = '';
+        
+        let funcName = type;
+        if (is2nd) {
+            // mapping sin -> asin
+            funcName = 'a' + type;
+        }
+        currentInput += funcName + '(';
+        updateDisplay();
+    }
+
+    function appendFunction(func) {
+        isResult = false;
+        if (currentInput === '0') currentInput = '';
+        currentInput += func + '(';
+        updateDisplay();
+    }
+
+    function appendConstant(constName) {
+        isResult = false;
+        if (currentInput === '0') currentInput = '';
+        if (constName === 'pi') currentInput += 'π';
+        if (constName === 'e') currentInput += 'e';
+        updateDisplay();
+    }
+
+    function clearDisplay() {
+        currentInput = '0';
+        history.innerText = '';
+        isResult = false;
+        updateDisplay();
+    }
+
+    function backspace() {
+        if (isResult) { clearDisplay(); return; }
+        if (currentInput.length === 1) currentInput = '0';
+        else currentInput = currentInput.slice(0, -1);
+        updateDisplay();
+    }
+
+    // --- Math Logic Helper: Factorial ---
+    function factorial(n) {
+        if (n < 0) return NaN;
+        if (n % 1 !== 0) return NaN; // Only integers
+        if (n === 0 || n === 1) return 1;
+        let result = 1;
+        for (let i = 2; i <= n; i++) result *= i;
+        return result;
+    }
+
+    // --- Calculation Engine ---
+    function calculate() {
+        try {
+            let visualExpression = currentInput;
+            let expression = currentInput;
+            
+            // Show calculation in history
+            history.innerText = visualExpression + ' =';
+
+            // 1. Pre-processing: Handle Factorials (x!) using Regex
+            // Looks for a number followed by !, e.g., 5! -> factorial(5)
+            // We run this loop until no ! remains
+            while (expression.includes('!')) {
+                expression = expression.replace(/(\d+)!/g, 'factorial($1)');
+                // specific catch for paren groups like (2+2)! -> too complex for simple regex without eval first
+                // simplifed: only supports simple number factorials for this lightweight version
+                // If it fails regex, remove ! to prevent crash
+                if (expression.includes('!')) break; 
+            }
+
+            // 2. Handle Percentages
+            // e.g., 50% -> 50/100
+            expression = expression.replace(/(\d+(\.\d+)?)%/g, '($1/100)');
+
+            // 3. Replacements for JS Math
+            expression = expression.replace(/×/g, '*')
+                                   .replace(/÷/g, '/')
+                                   .replace(/π/g, 'Math.PI')
+                                   .replace(/e/g, 'Math.E')
+                                   .replace(/\^/g, '**')
+                                   .replace(/sqrt\(/g, 'Math.sqrt(')
+                                   .replace(/log\(/g, 'Math.log10(')
+                                   .replace(/ln\(/g, 'Math.log(');
+
+            // 4. Handle Trigonometry (Degrees vs Radians)
+            // This is a simplified regex approach. 
+            // It wraps the content of trig functions to convert deg->rad if needed.
+            const trigFuncs = ['sin', 'cos', 'tan', 'asin', 'acos', 'atan'];
+            
+            trigFuncs.forEach(func => {
+                const regex = new RegExp(func + '\\(', 'g');
+                // Replace func( with Math.func(
+                // We handle Deg/Rad conversion inside the value passed if needed? 
+                // A robust parser is heavy. For a single file:
+                // We will rely on JS Math (Radians). 
+                // If Deg is checked, we multiply the argument by (PI/180).
+                // However, doing that via string replacement is risky.
+                // EASIER: Just map to Math.sin etc.
+                expression = expression.replace(regex, `Math.${func}(`);
+            });
+
+            // Note: This lightweight calculator uses Radians for Trig (Standard JS).
+            // Implementing robust Deg/Rad parsing for nested brackets requires a lexer.
+            // But we can do a simple global conversion for the result of inverse trig if isDeg is on.
+            // Or input conversion for normal trig.
+            
+            // Basic Degree handling for simple numbers: sin(90) -> sin(90 * PI/180)
+            if (isDeg) {
+                // This is a heuristic: it finds numbers inside trig functions
+                // It is not perfect for complex expressions like sin(45+45)
+                expression = expression.replace(/Math.(sin|cos|tan)\((-?\d+(\.\d+)?)\)/g, (match, func, num) => {
+                    return `Math.${func}(${num} * Math.PI / 180)`;
+                });
+                // Inverse handling happens after eval
+            }
+
+            // 5. Balance Parentheses
+            const openParens = (expression.match(/\(/g) || []).length;
+            const closeParens = (expression.match(/\)/g) || []).length;
+            if (openParens > closeParens) {
+                expression += ')'.repeat(openParens - closeParens);
+            }
+
+            // 6. Evaluate
+            // define factorial in scope for eval
+            const scopeFactorial = factorial; 
+            // We use a trick: create a function to run eval so we can pass 'factorial' helper
+            const runCalc = new Function('factorial', 'return ' + expression);
+            let result = runCalc(factorial);
+
+            // Handle Inverse Trig Degree Conversion (asin, acos, atan output radians)
+            // If the expression starts with asin/acos/atan and isDeg is true, convert result
+            if (isDeg && (currentInput.startsWith('asin') || currentInput.startsWith('acos') || currentInput.startsWith('atan'))) {
+                result = result * (180 / Math.PI);
+            }
+
+            // 7. Format Result
+            if (!isFinite(result) || isNaN(result)) {
+                currentInput = 'Error';
+            } else {
+                // Fix floating point garbage (e.g. 0.1+0.2)
+                if (!Number.isInteger(result)) {
+                    // removing trailing zeros
+                    result = parseFloat(result.toFixed(10));
+                }
+                currentInput = result.toString();
+            }
+
+            isResult = true;
+            updateDisplay();
+
+        } catch (error) {
+            console.error(error);
+            currentInput = 'Error';
+            isResult = true;
+            updateDisplay();
+            setTimeout(() => {
+                if (currentInput === 'Error') clearDisplay();
+            }, 1500);
+        }
+    }
+</script>
+
+</body>
+</html>
